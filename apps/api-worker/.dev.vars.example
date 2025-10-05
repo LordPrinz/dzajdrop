@@ -1,0 +1,14 @@
+# Development variables for local testing
+# Rename this file to .dev.vars for wrangler dev to pick it up
+
+DISCORD_BOT_TOKEN=your_discord_bot_token_here
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN
+DISCORD_THREAD_CHANNEL_ID=1234567890123456789
+MONGODB_URI=mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DATABASE=dzajdrop
+MONGODB_DATA_API_URL=https://eu-central-1.aws.data.mongodb-api.com/app/data-xxxxx/endpoint/data/v1
+MONGODB_DATA_API_KEY=your_mongodb_data_api_key_here
+MONGODB_CLUSTER=Cluster0
+CLOUDFLARE_ACCESS_AUD=skip_for_dev
+CLOUDFLARE_ACCESS_TEAM_DOMAIN=skip_for_dev.cloudflareaccess.com
+ENVIRONMENT=development

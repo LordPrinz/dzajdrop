@@ -1,0 +1,26 @@
+{
+  "name": "dzajdrop",
+  "version": "1.0.0",
+  "description": "Serverless file drop application using Discord as storage",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/frontend",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces --if-present",
+    "deploy:frontend": "npm run deploy --workspace=apps/frontend",
+    "deploy:worker": "npm run deploy --workspace=apps/api-worker",
+    "deploy:admin": "npm run deploy --workspace=apps/admin"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

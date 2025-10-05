@@ -1,0 +1,31 @@
+name = "dzajdrop-api"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[env.development]
+name = "dzajdrop-api-dev"
+vars = { ENVIRONMENT = "development" }
+
+[env.staging]
+name = "dzajdrop-api-staging" 
+vars = { ENVIRONMENT = "staging" }
+
+[env.production]
+name = "dzajdrop-api-prod"
+vars = { ENVIRONMENT = "production" }
+
+# Environment variables (set via wrangler secret put or .dev.vars)
+# DISCORD_BOT_TOKEN
+# DISCORD_WEBHOOK_URL
+# DISCORD_THREAD_CHANNEL_ID
+# MONGODB_URI
+# MONGODB_DATABASE
+# CLOUDFLARE_ACCESS_AUD
+# CLOUDFLARE_ACCESS_TEAM_DOMAIN
+
+# KV Namespace for caching (local development)
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "cache-kv-local"
+preview_id = "cache-kv-preview"

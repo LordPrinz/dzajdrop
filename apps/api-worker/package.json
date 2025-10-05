@@ -1,0 +1,23 @@
+{
+  "name": "@dzajdrop/api-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Workers API for Dzajdrop",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run",
+    "test": "vitest",
+    "types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dzajdrop/shared": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231025.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0",
+    "wrangler": "^3.0.0"
+  }
+}
