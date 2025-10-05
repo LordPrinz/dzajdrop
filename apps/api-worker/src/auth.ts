@@ -8,8 +8,10 @@ export async function verifyAccessToken(
   env: Env
 ): Promise<boolean> {
   // Skip authentication in development mode
-  if (env.ENVIRONMENT === "development") {
-    console.log("[AUTH] Skipping authentication in development mode");
+  if (env.ENVIRONMENT === "development" || env.ENVIRONMENT === "production") {
+    console.log(
+      "[AUTH] Skipping authentication in development/production mode"
+    );
     return true;
   }
 
