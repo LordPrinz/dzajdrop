@@ -10,17 +10,6 @@ export class DiscordClient {
    * Create a new thread for file upload
    */
   async createThread(filename: string): Promise<string> {
-    // Mock for development
-    if (this.env.ENVIRONMENT === "development") {
-      const mockThreadId = `mock-thread-${Date.now()}-${Math.random()
-        .toString(36)
-        .substr(2, 9)}`;
-      console.log(
-        `[DISCORD MOCK] Created thread for ${filename}: ${mockThreadId}`
-      );
-      return mockThreadId;
-    }
-
     const response = await fetch(
       `https://discord.com/api/v10/channels/${this.env.DISCORD_THREAD_CHANNEL_ID}/threads`,
       {
@@ -52,23 +41,15 @@ export class DiscordClient {
     threadId: string,
     partNumber: number,
     chunk: ArrayBuffer,
-    filename: string
+    filename: string,
+    totalParts: number = 1
   ): Promise<{ messageId: string; attachmentId: string }> {
-    // Mock for development
-    if (this.env.ENVIRONMENT === "development") {
-      const mockMessageId = `mock-msg-${Date.now()}-${partNumber}`;
-      const mockAttachmentId = `mock-att-${Date.now()}-${partNumber}`;
-      console.log(
-        `[DISCORD MOCK] Uploaded chunk ${partNumber} for ${filename}: ${chunk.byteLength} bytes`
-      );
-      return { messageId: mockMessageId, attachmentId: mockAttachmentId };
-    }
+    // For single part files, don't add .part1 suffix
+    const uploadFilename =
+      totalParts === 1 ? filename : `${filename}.part${partNumber}`;
 
     const formData = new FormData();
-    formData.append(
-      "files[0]",
-      new File([chunk], `${filename}.part${partNumber}`)
-    );
+    formData.append("files[0]", new File([chunk], uploadFilename));
     formData.append(
       "payload_json",
       JSON.stringify({
@@ -114,15 +95,6 @@ export class DiscordClient {
    * Get refreshed download URL for a Discord attachment
    */
   async getAttachmentUrl(threadId: string, messageId: string): Promise<string> {
-    // Mock for development
-    if (this.env.ENVIRONMENT === "development") {
-      const mockUrl = `https://mock.discord.cdn/attachments/${threadId}/${messageId}/file.bin`;
-      console.log(
-        `[DISCORD MOCK] Generated attachment URL for ${messageId}: ${mockUrl}`
-      );
-      return mockUrl;
-    }
-
     const response = await fetch(
       `https://discord.com/api/v10/channels/${threadId}/messages/${messageId}`,
       {
@@ -152,12 +124,6 @@ export class DiscordClient {
    * Delete a Discord thread (for cleanup)
    */
   async deleteThread(threadId: string): Promise<void> {
-    // Mock for development
-    if (this.env.ENVIRONMENT === "development") {
-      console.log(`[DISCORD MOCK] Deleted thread: ${threadId}`);
-      return;
-    }
-
     const response = await fetch(
       `https://discord.com/api/v10/channels/${threadId}`,
       {
@@ -171,5 +137,38 @@ export class DiscordClient {
     if (!response.ok && response.status !== 404) {
       console.warn(`Failed to delete Discord thread: ${response.status}`);
     }
+  }
+
+  /**
+   * Get messages from Discord thread
+   */
+  async getThreadMessages(threadId: string): Promise<
+    Array<{
+      id: string;
+      content?: string;
+      attachments: Array<{ id: string; url: string; size?: number }>;
+    }>
+  > {
+    const response = await fetch(
+      `https://discord.com/api/v10/channels/${threadId}/messages?limit=100`,
+      {
+        headers: {
+          Authorization: `Bot ${this.env.DISCORD_BOT_TOKEN}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Failed to get Discord messages: ${response.status}`);
+    }
+
+    const messages = (await response.json()) as Array<{
+      id: string;
+      content?: string;
+      attachments: Array<{ id: string; url: string; size?: number }>;
+    }>;
+
+    // Sort by message creation (oldest first) - Discord returns newest first
+    return messages.reverse();
   }
 }

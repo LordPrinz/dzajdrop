@@ -89,60 +89,55 @@ export function useFileUpload(options: UseFileUploadOptions) {
 
         updateProgress();
 
-        // Upload chunks with concurrency control
-        const uploadPromises: Promise<void>[] = [];
-        let activeUploads = 0;
+        // Upload chunks sequentially to avoid memory issues
+        console.log(`Starting upload of ${totalParts} parts...`);
 
         for await (const { chunk, partNumber, size } of chunkFile(file)) {
-          // Wait if we have too many concurrent uploads
-          while (activeUploads >= MAX_CONCURRENT_UPLOADS) {
-            await Promise.race(uploadPromises);
-          }
+          console.log(`Processing part ${partNumber}/${totalParts}...`);
 
-          const uploadPromise = (async () => {
-            activeUploads++;
+          try {
+            // Generate SHA256 for chunk
+            const chunkBuffer = await chunk.arrayBuffer();
+            const sha256 = await generateSHA256(chunkBuffer);
 
-            try {
-              // Generate SHA256 for chunk
-              const chunkBuffer = await chunk.arrayBuffer();
-              const sha256 = await generateSHA256(chunkBuffer);
+            // Upload chunk with retry
+            const formData = new FormData();
+            formData.append("uploadId", uploadId);
+            formData.append("partNumber", partNumber.toString());
+            formData.append("sha256", sha256);
+            formData.append("chunk", chunk);
 
-              // Upload chunk
-              const formData = new FormData();
-              formData.append("uploadId", uploadId);
-              formData.append("partNumber", partNumber.toString());
-              formData.append("sha256", sha256);
-              formData.append("chunk", chunk);
-
-              await retryWithBackoff(async () => {
-                const response = await fetch(
-                  `${options.apiUrl}/api/upload-chunk`,
-                  {
-                    method: "POST",
-                    body: formData,
-                  }
-                );
-
-                if (!response.ok) {
-                  const error = await response.json();
-                  throw new Error(error.error || "Failed to upload chunk");
+            await retryWithBackoff(async () => {
+              const response = await fetch(
+                `${options.apiUrl}/api/upload-chunk`,
+                {
+                  method: "POST",
+                  body: formData,
                 }
-              });
+              );
 
-              // Update progress
-              completedParts++;
-              uploadedBytes += size;
-              updateProgress();
-            } finally {
-              activeUploads--;
+              if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Failed to upload chunk");
+              }
+            });
+
+            // Update progress
+            completedParts++;
+            uploadedBytes += size;
+            updateProgress();
+
+            console.log(`Completed part ${partNumber}/${totalParts}`);
+
+            // Give browser a moment to breathe
+            if (partNumber < totalParts) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
             }
-          })();
-
-          uploadPromises.push(uploadPromise);
+          } catch (error) {
+            console.error(`Failed to upload part ${partNumber}:`, error);
+            throw error;
+          }
         }
-
-        // Wait for all uploads to complete
-        await Promise.all(uploadPromises);
 
         // Finalize upload
         const finalizeRequest: FinalizeUploadRequest = {

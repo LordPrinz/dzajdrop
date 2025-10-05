@@ -24,8 +24,8 @@ vars = { ENVIRONMENT = "production" }
 # CLOUDFLARE_ACCESS_AUD
 # CLOUDFLARE_ACCESS_TEAM_DOMAIN
 
-# KV Namespace for caching (local development)
+# KV Namespace for caching
 [[kv_namespaces]]
 binding = "CACHE_KV"
-id = "cache-kv-local"
-preview_id = "cache-kv-preview"
+id = "ff6e284f45a343e191ba41f840936464"
+preview_id = "ff6e284f45a343e191ba41f840936464"
