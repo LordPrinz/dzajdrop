@@ -79,6 +79,10 @@ export default {
         return await handleClearParts(request, env);
       }
 
+      if (path === "/api/check-linkid" && request.method === "GET") {
+        return await handleCheckLinkId(request, env);
+      }
+
       if (
         path.startsWith("/api/admin/delete/") &&
         request.method === "DELETE"
@@ -252,8 +256,15 @@ async function handleFinalize(request: Request, env: Env): Promise<Response> {
   const finalLinkId = linkId || uploadId; // Use uploadId instead of generating new one
 
   try {
-    // If using a custom linkId, update the parts to use the new linkId
+    // Check if custom linkId already exists
     if (linkId && linkId !== uploadId) {
+      const existingLink = await mongo.findLink(linkId);
+      if (existingLink) {
+        return errorResponse(
+          `Link ID "${linkId}" already exists. Please choose a different one.`,
+          409
+        );
+      }
       await mongo.updatePartsLinkId(uploadId, finalLinkId);
     }
 
@@ -279,7 +290,7 @@ async function handleFinalize(request: Request, env: Env): Promise<Response> {
 
     const response: FinalizeUploadResponse = {
       linkId: finalLinkId,
-      url: `${new URL(request.url).origin}/d/${finalLinkId}`,
+      url: `${env.FRONTEND_URL || new URL(request.url).origin}/d/${finalLinkId}`,
     };
 
     return apiResponse(response);
@@ -347,10 +358,34 @@ async function handleGetLinks(request: Request, env: Env): Promise<Response> {
     let responseParts;
 
     if (cachedUrls) {
-      // Use cached URLs
-      responseParts = JSON.parse(cachedUrls);
-      console.log(`[GET-LINKS] Using cached URLs for ${linkId}`);
-    } else {
+      // Use cached URLs but validate they're still fresh
+      const cachedParts = JSON.parse(cachedUrls);
+
+      // Check if any URL might be expired (simple heuristic)
+      const firstUrl = cachedParts[0]?.url;
+      if (firstUrl && firstUrl.includes("cdn.discordapp.com")) {
+        // Test first URL to see if cache is still valid
+        try {
+          const testResponse = await fetch(firstUrl, { method: "HEAD" });
+          if (testResponse.ok) {
+            responseParts = cachedParts;
+            console.log(`[GET-LINKS] Using cached URLs for ${linkId}`);
+          } else {
+            throw new Error("Cached URLs expired");
+          }
+        } catch (error) {
+          console.log(
+            `[GET-LINKS] Cached URLs expired, refreshing for ${linkId}`
+          );
+          // Fall through to refresh
+        }
+      } else {
+        responseParts = cachedParts;
+        console.log(`[GET-LINKS] Using cached URLs for ${linkId}`);
+      }
+    }
+
+    if (!responseParts) {
       // Refresh URLs from Discord (with rate limiting protection)
       try {
         console.log(`[GET-LINKS] Refreshing URLs from Discord for ${linkId}`);
@@ -378,10 +413,10 @@ async function handleGetLinks(request: Request, env: Env): Promise<Response> {
           })
         );
 
-        // Cache URLs for 6 hours
+        // Cache URLs for 1 hour (Discord CDN expires faster)
         if (env.CACHE_KV) {
           await env.CACHE_KV.put(urlCacheKey, JSON.stringify(responseParts), {
-            expirationTtl: 6 * 60 * 60, // 6 hours
+            expirationTtl: 60 * 60, // 1 hour instead of 6
           });
         }
       } catch (error) {
@@ -871,9 +906,17 @@ async function handleFileJoiner(request: Request, env: Env): Promise<Response> {
 async function handleDownload(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const linkId = url.pathname.split("/").pop();
+  const redirectToFrontend = url.searchParams.get("redirect") === "true";
 
   if (!linkId) {
     return errorResponse("Missing linkId", 404);
+  }
+
+  // Option to redirect to frontend instead of showing download page
+  if (redirectToFrontend) {
+    const frontendUrl =
+      env.FRONTEND_URL || "https://38edc4ee.dzajdrop.pages.dev";
+    return Response.redirect(`${frontendUrl}/d/${linkId}${url.search}`, 302);
   }
 
   const mongo = new MongoClient(env);
@@ -1258,6 +1301,35 @@ async function handleClearParts(request: Request, env: Env): Promise<Response> {
   } catch (error) {
     console.error("Clear parts error:", error);
     return errorResponse("Failed to clear parts", 500);
+  }
+}
+
+/**
+ * Check if linkId is available
+ */
+async function handleCheckLinkId(
+  request: Request,
+  env: Env
+): Promise<Response> {
+  const url = new URL(request.url);
+  const linkId = url.searchParams.get("linkId");
+
+  if (!linkId) {
+    return errorResponse("Missing linkId parameter");
+  }
+
+  const mongo = new MongoClient(env);
+
+  try {
+    const existingLink = await mongo.findLink(linkId);
+    return apiResponse({
+      linkId,
+      available: !existingLink,
+      exists: !!existingLink,
+    });
+  } catch (error) {
+    console.error("Check linkId error:", error);
+    return errorResponse("Failed to check linkId", 500);
   }
 }
 

@@ -18,6 +18,9 @@ export interface Env {
   // Environment
   ENVIRONMENT: string;
 
+  // Frontend URL for redirects
+  FRONTEND_URL?: string;
+
   // KV Namespace (optional for simple testing)
   CACHE_KV?: KVNamespace;
 }

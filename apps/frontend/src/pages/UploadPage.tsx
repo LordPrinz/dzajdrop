@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useFileUpload } from "../hooks/useFileUpload.ts";
 import { FinalizeUploadResponse, formatFileSize } from "@dzajdrop/shared";
 
@@ -13,6 +13,11 @@ function UploadPage() {
 
   // Upload options
   const [customLinkId, setCustomLinkId] = useState("");
+  const [linkIdStatus, setLinkIdStatus] = useState<{
+    checking: boolean;
+    available: boolean | null;
+    message: string;
+  }>({ checking: false, available: null, message: "" });
   const [expirationDays, setExpirationDays] = useState(30);
   const [password, setPassword] = useState("");
   const [usePassword, setUsePassword] = useState(false);
@@ -32,6 +37,56 @@ function UploadPage() {
       setUploadResult(null);
     },
   });
+
+  // Check linkId availability
+  const checkLinkId = async (linkId: string) => {
+    if (!linkId.trim()) {
+      setLinkIdStatus({ checking: false, available: null, message: "" });
+      return;
+    }
+
+    setLinkIdStatus({
+      checking: true,
+      available: null,
+      message: "Checking...",
+    });
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/check-linkid?linkId=${encodeURIComponent(linkId)}`
+      );
+      const data = await response.json();
+
+      if (response.ok) {
+        setLinkIdStatus({
+          checking: false,
+          available: data.available,
+          message: data.available ? "✅ Available" : "❌ Already exists",
+        });
+      } else {
+        setLinkIdStatus({
+          checking: false,
+          available: null,
+          message: "Error checking availability",
+        });
+      }
+    } catch (error) {
+      setLinkIdStatus({
+        checking: false,
+        available: null,
+        message: "Error checking availability",
+      });
+    }
+  };
+
+  // Debounced linkId checking
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      checkLinkId(customLinkId);
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [customLinkId]);
 
   const handleFileSelect = useCallback((files: FileList | null) => {
     if (files && files.length > 0) {
@@ -62,6 +117,14 @@ function UploadPage() {
   const handleUpload = useCallback(async () => {
     if (!selectedFile) return;
 
+    // Check if custom linkId is available
+    if (customLinkId.trim() && linkIdStatus.available === false) {
+      setError(
+        "Custom Link ID is already taken. Please choose a different one."
+      );
+      return;
+    }
+
     const linkOptions = {
       customLinkId: customLinkId.trim() || undefined,
       expirationDays,
@@ -72,6 +135,7 @@ function UploadPage() {
   }, [
     selectedFile,
     customLinkId,
+    linkIdStatus.available,
     expirationDays,
     password,
     usePassword,
@@ -157,7 +221,31 @@ function UploadPage() {
                   value={customLinkId}
                   onChange={(e) => setCustomLinkId(e.target.value)}
                   placeholder="e.g., my-file-2024"
+                  style={{
+                    borderColor:
+                      linkIdStatus.available === false
+                        ? "#dc3545"
+                        : linkIdStatus.available === true
+                        ? "#28a745"
+                        : undefined,
+                  }}
                 />
+                {customLinkId && (
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      marginTop: "4px",
+                      color:
+                        linkIdStatus.available === false
+                          ? "#dc3545"
+                          : linkIdStatus.available === true
+                          ? "#28a745"
+                          : "#666",
+                    }}
+                  >
+                    {linkIdStatus.message}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">

@@ -117,6 +117,7 @@ export class DiscordClient {
       throw new Error("No attachment found in Discord message");
     }
 
+    console.log(`[DISCORD] Raw attachment URL: ${attachment.url}`);
     return attachment.url;
   }
 
