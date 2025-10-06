@@ -8,7 +8,6 @@ function DownloadPage() {
   useEffect(() => {
     if (linkId && !redirecting) {
       setRedirecting(true);
-      // Redirect to API Worker download page
       const workerUrl = `https://dzajdrop-api-prod.dzajdrop.workers.dev/d/${linkId}${window.location.search}`;
       window.location.href = workerUrl;
     }
@@ -19,9 +18,17 @@ function DownloadPage() {
   }
 
   return (
-    <div style={{ textAlign: 'center', padding: '50px' }}>
+    <div style={{ textAlign: "center", padding: "50px" }}>
       <h3>Redirecting to download...</h3>
-      <p>If you are not redirected automatically, <a href={`https://dzajdrop-api-prod.dzajdrop.workers.dev/d/${linkId}${window.location.search}`}>click here</a>.</p>
+      <p>
+        If you are not redirected automatically,{" "}
+        <a
+          href={`https://dzajdrop-api-prod.dzajdrop.workers.dev/d/${linkId}${window.location.search}`}
+        >
+          click here
+        </a>
+        .
+      </p>
     </div>
   );
 }

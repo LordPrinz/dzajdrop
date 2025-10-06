@@ -290,7 +290,9 @@ async function handleFinalize(request: Request, env: Env): Promise<Response> {
 
     const response: FinalizeUploadResponse = {
       linkId: finalLinkId,
-      url: `${env.FRONTEND_URL || new URL(request.url).origin}/d/${finalLinkId}`,
+      url: `${
+        env.FRONTEND_URL || new URL(request.url).origin
+      }/d/${finalLinkId}`,
     };
 
     return apiResponse(response);
