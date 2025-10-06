@@ -944,39 +944,226 @@ async function handleDownload(request: Request, env: Env): Promise<Response> {
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Download ${link.filename} - Dzajdrop</title>
         <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
-            .container { text-align: center; border: 1px solid #ddd; padding: 40px; border-radius: 8px; }
-            .file-info { margin: 20px 0; }
-            .download-btn { background: #007bff; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
-            .download-btn:hover { background: #0056b3; }
-            .file-size { color: #666; font-size: 14px; }
-            #password-form { margin: 20px 0; }
-            #password-input { padding: 8px; margin: 0 8px; border: 1px solid #ccc; border-radius: 4px; }
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            
+            body { 
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background: #f8f9fa;
+                color: #202124;
+                line-height: 1.5;
+            }
+            
+            .container {
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 20px;
+            }
+            
+            .header {
+                text-align: center;
+                margin-bottom: 40px;
+            }
+            
+            .header h1 {
+                font-size: 32px;
+                font-weight: 600;
+                color: #202124;
+                margin-bottom: 8px;
+            }
+            
+            .header p {
+                font-size: 16px;
+                color: #5f6368;
+            }
+            
+            .download-card {
+                background: white;
+                padding: 60px 40px;
+                border-radius: 16px;
+                text-align: center;
+                border: 1px solid #e1e5e9;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+                margin-bottom: 20px;
+            }
+            
+            .download-icon {
+                margin-bottom: 20px;
+            }
+            
+            .file-info h2 {
+                font-size: 20px;
+                font-weight: 500;
+                color: #202124;
+                margin-bottom: 8px;
+                word-break: break-word;
+            }
+            
+            .file-size {
+                font-size: 14px;
+                color: #5f6368;
+                margin-bottom: 24px;
+            }
+            
+            .download-btn {
+                background: linear-gradient(135deg, #4285f4, #34a853);
+                color: white;
+                padding: 12px 32px;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-size: 16px;
+                font-weight: 500;
+                transition: all 0.2s ease;
+                box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+            }
+            
+            .download-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(66, 133, 244, 0.4);
+            }
+            
+            .download-btn:disabled {
+                background: #f1f3f4;
+                color: #9aa0a6;
+                cursor: not-allowed;
+                transform: none;
+                box-shadow: none;
+            }
+            
+            .password-form {
+                margin: 24px 0;
+                padding: 20px;
+                background: #f8f9fa;
+                border-radius: 8px;
+                border: 1px solid #e1e5e9;
+            }
+            
+            .password-form p {
+                margin-bottom: 16px;
+                color: #5f6368;
+                font-size: 14px;
+            }
+            
+            .password-input {
+                width: 100%;
+                max-width: 300px;
+                padding: 12px;
+                border: 1px solid #dadce0;
+                border-radius: 8px;
+                font-size: 14px;
+                margin-bottom: 16px;
+                outline: none;
+                transition: border-color 0.2s ease;
+            }
+            
+            .password-input:focus {
+                border-color: #4285f4;
+            }
+            
+            .error-message {
+                background: #fce8e6;
+                color: #d93025;
+                padding: 12px 16px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+                border: 1px solid #f9a398;
+                font-size: 14px;
+            }
+            
+            .manual-download {
+                text-align: left;
+                margin: 20px 0;
+            }
+            
+            .manual-download a {
+                display: inline-block;
+                color: #4285f4;
+                text-decoration: none;
+                padding: 8px 12px;
+                border-radius: 6px;
+                transition: background-color 0.2s ease;
+                margin: 4px 0;
+            }
+            
+            .manual-download a:hover {
+                background: #f8f9ff;
+                text-decoration: underline;
+            }
+            
+            .info-text {
+                color: #5f6368;
+                font-size: 14px;
+                margin: 20px 0;
+                line-height: 1.6;
+            }
+            
+            .joiner-link {
+                display: inline-block;
+                background: #f8f9fa;
+                color: #5f6368;
+                padding: 12px 24px;
+                border-radius: 8px;
+                text-decoration: none;
+                border: 1px solid #dadce0;
+                font-weight: 500;
+                transition: all 0.2s ease;
+                margin-top: 16px;
+            }
+            
+            .joiner-link:hover {
+                background: #f1f3f4;
+                border-color: #4285f4;
+                color: #4285f4;
+            }
         </style>
     </head>
     <body>
         <div class="container">
-            <h1>Dzajdrop</h1>
-            <div class="file-info">
-                <h2 id="filename-display" style="overflow: hidden;" title="${
-                  link.filename
-                }">${link.filename}</h2>
-                <p class="file-size">Size: ${(link.size / 1024 / 1024).toFixed(
-                  2
-                )} MB</p>
-                ${
-                  link.pwHash
-                    ? `
-                <div id="password-form">
-                    <p>This file is password protected:</p>
-                    <input type="password" id="password-input" placeholder="Enter password">
-                    <button onclick="downloadWithPassword()" class="download-btn">Download</button>
+            <div class="header">
+                <h1>Dzajdrop</h1>
+                <p>Secure file sharing via Discord storage</p>
+            </div>
+            
+            <div class="download-card">
+                <div class="download-icon">
+                    <img 
+                        src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iY2xvdWRHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM0Mjg1RjQiIC8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzM0QTg1MyIgLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8Y2lyY2xlIGN4PSIzMCIgY3k9IjMwIiByPSIyOCIgZmlsbD0idXJsKCNjbG91ZEdyYWRpZW50KSIgb3BhY2l0eT0iMC4xIiAvPgo8cGF0aCBkPSJNMzAgMTBWNDBNMzAgMTBMMjQgMTZNMzAgMTBMMzYgMTYiIHN0cm9rZT0iIzQyODVGNCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+CjxyZWN0IHg9IjI2IiB5PSIzNiIgd2lkdGg9IjgiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiMzNEE4NTMiIG9wYWNpdHk9IjAuOCIgLz4KPC9zdmc+"
+                        alt="Download" 
+                        width="60" 
+                        height="60" 
+                        style="filter: drop-shadow(0 2px 4px rgba(66, 133, 244, 0.2)); opacity: 0.9;"
+                    />
                 </div>
-                `
-                    : `
-                <button onclick="downloadFile()" class="download-btn">Download File</button>
-                `
-                }
+                
+                <div class="file-info">
+                    <h2 id="filename-display" title="${link.filename}">${
+      link.filename
+    }</h2>
+                    <p class="file-size">${(link.size / 1024 / 1024).toFixed(
+                      2
+                    )} MB • ${link.totalParts} ${
+      link.totalParts === 1 ? "part" : "parts"
+    }</p>
+                    
+                    ${
+                      link.pwHash
+                        ? `
+                    <div class="password-form">
+                        <p>🔒 This file is password protected</p>
+                        <input type="password" id="password-input" class="password-input" placeholder="Enter password">
+                        <br>
+                        <button onclick="downloadWithPassword()" class="download-btn">Download</button>
+                    </div>
+                    `
+                        : `
+                    <button onclick="downloadFile()" class="download-btn">Download File</button>
+                    `
+                    }
+                </div>
             </div>
         </div>
         
@@ -1032,17 +1219,15 @@ async function handleDownload(request: Request, env: Env): Promise<Response> {
                     
                     try {
                         if (data.parts.length === 1) {
-                            // Single part - try direct download, fallback to manual
-                            btn.textContent = 'Downloading...';
+                            // Single part - try direct download
+                            btn.innerHTML = '⏳ Downloading...';
                             
                             try {
-                                // Try direct fetch (might work in some browsers/environments)
                                 const response = await fetch(data.parts[0].url);
                                 
                                 if (response.ok) {
                                     const blob = await response.blob();
                                     
-                                    // Create download
                                     const url = URL.createObjectURL(blob);
                                     const a = document.createElement('a');
                                     a.href = url;
@@ -1052,67 +1237,99 @@ async function handleDownload(request: Request, env: Env): Promise<Response> {
                                     a.click();
                                     document.body.removeChild(a);
                                     
-                                    // Clean up
+                                    btn.innerHTML = '✅ Downloaded!';
+                                    btn.style.background = 'linear-gradient(135deg, #34A853, #137333)';
+                                    
                                     setTimeout(() => URL.revokeObjectURL(url), 100);
                                 } else {
                                     throw new Error('Direct download failed');
                                 }
                             } catch (error) {
-                                // Fallback to manual download
+                                // Fallback to manual download with modern UI
                                 showManualDownload(data);
                                 return;
                             }
                             
                         } else {
-                            // Multi-part files - show manual download immediately
+                            // Multi-part files - show modern download UI immediately  
                             showManualDownload(data);
                             return;
                         }
                         
                     } finally {
-                        btn.textContent = originalText;
-                        btn.disabled = false;
+                        // Reset button if not showing success
+                        if (!btn.innerHTML.includes('✅')) {
+                            btn.innerHTML = '⬇️ Download File';
+                            btn.disabled = false;
+                        }
                     }
                     
                 } catch (error) {
                     console.error('Download error:', error);
-                    alert('Download failed: ' + error.message);
                     
-                    const btn = document.querySelector('.download-btn');
-                    btn.textContent = 'Download File';
-                    btn.disabled = false;
+                    // Show error in modern style
+                    const container = document.querySelector('.download-card');
+                    container.innerHTML = \`
+                        <div class="download-icon">
+                            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #EA4335, #D33B2C); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(234, 67, 53, 0.3);">
+                                <span style="font-size: 24px; color: white;">❌</span>
+                            </div>
+                        </div>
+                        
+                        <div class="file-info">
+                            <h2>Download Failed</h2>
+                            <p class="file-size" style="color: #EA4335;">Error: \${error.message}</p>
+                            
+                            <div class="info-text">
+                                <p>Please try again or contact support if the problem persists.</p>
+                            </div>
+                            
+                            <button onclick="location.reload()" class="download-btn" style="background: linear-gradient(135deg, #4285F4, #3367D6);">
+                                🔄 Try Again
+                            </button>
+                        </div>
+                    \`;
                 }
             }
             
             function showManualDownload(data) {
-                const container = document.querySelector('.container');
+                const container = document.querySelector('.download-card');
                 container.innerHTML = \`
-                    <h1>Dzajdrop</h1>
+                    <div class="download-icon">
+                        <img 
+                            src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iY2xvdWRHcmFkaWVudCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM0Mjg1RjQiIC8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzM0QTg1MyIgLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8Y2lyY2xlIGN4PSIzMCIgY3k9IjMwIiByPSIyOCIgZmlsbD0idXJsKCNjbG91ZEdyYWRpZW50KSIgb3BhY2l0eT0iMC4xIiAvPgo8cGF0aCBkPSJNMzAgMTBWNDBNMzAgMTBMMjQgMTZNMzAgMTBMMzYgMTYiIHN0cm9rZT0iIzQyODVGNCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+CjxyZWN0IHg9IjI2IiB5PSIzNiIgd2lkdGg9IjgiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiMzNEE4NTMiIG9wYWNpdHk9IjAuOCIgLz4KPC9zdmc+"
+                            alt="Download Parts" 
+                            width="60" 
+                            height="60" 
+                            style="filter: drop-shadow(0 2px 4px rgba(66, 133, 244, 0.2)); opacity: 0.9;"
+                        />
+                    </div>
+                    
                     <div class="file-info">
-                        <h2 style="overflow: hidden;">\${data.filename}</h2>
-                        <p class="file-size">Size: \${(data.size / 1024 / 1024).toFixed(2)} MB</p>
-                        <p style="color: #666; margin: 20px 0;">
-                            Due to browser security restrictions, please download each part manually and combine them:
-                        </p>
-                        <div style="text-align: left; margin: 20px 0;">
+                        <h2>\${data.filename}</h2>
+                        <p class="file-size">\${(data.size / 1024 / 1024).toFixed(2)} MB • \${data.parts.length} parts</p>
+                        
+                        <div class="info-text">
+                            <p>📦 This file was split into multiple parts for efficient storage. Download each part below:</p>
+                        </div>
+                        
+                        <div class="manual-download">
                             \${data.parts.map((part, i) => \`
-                                <div style="margin: 10px 0;">
-                                    <a href="\${part.url}" target="_blank" style="color: #007bff; text-decoration: none;">
-                                        📁 Download Part \${part.n} (\${(part.bytes / 1024 / 1024).toFixed(2)} MB)
+                                <div style="margin: 8px 0;">
+                                    <a href="\${part.url}" target="_blank">
+                                        📁 Part \${part.n} (\${(part.bytes / 1024 / 1024).toFixed(2)} MB)
                                     </a>
                                 </div>
                             \`).join('')}
                         </div>
-                        <p style="color: #666; font-size: 14px;">
-                            After downloading all parts, you can combine them using our 
-                            <a href="/joiner" target="_blank" style="color: #007bff;">File Joiner tool</a>
-                            or command line.
-                        </p>
-                        <div style="margin: 20px 0;">
-                            <a href="/joiner" target="_blank" class="download-btn" style="display: inline-block; text-decoration: none;">
-                                🔧 Open File Joiner Tool
-                            </a>
+                        
+                        <div class="info-text">
+                            <p>💡 After downloading all parts, combine them using our File Joiner tool:</p>
                         </div>
+                        
+                        <a href="/joiner" target="_blank" class="joiner-link">
+                            🔧 Open File Joiner Tool
+                        </a>
                     </div>
                 \`;
             }
