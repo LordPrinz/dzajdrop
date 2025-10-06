@@ -146,8 +146,14 @@ function UploadPage() {
     navigator.clipboard.writeText(text);
   }, []);
 
+  const handleClick = useCallback(() => {
+    if (!selectedFile) {
+      document.getElementById("file-input")?.click();
+    }
+  }, [selectedFile]);
+
   return (
-    <div>
+    <div style={{ maxWidth: "600px", margin: "0 auto", padding: "20px" }}>
       {error && <div className="error">{error}</div>}
 
       {uploadResult && (
@@ -170,34 +176,87 @@ function UploadPage() {
       {!isUploading && (
         <>
           <div
-            className={`upload-area ${isDragOver ? "dragover" : ""}`}
+            className={`modern-upload-area ${isDragOver ? "dragover" : ""}`}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
+            onClick={handleClick}
+            style={{
+              border: `2px dashed ${isDragOver ? "#4285F4" : "#e1e5e9"}`,
+              borderRadius: "16px",
+              padding: "60px 40px",
+              textAlign: "center",
+              backgroundColor: isDragOver ? "#f8f9ff" : "#ffffff",
+              cursor: selectedFile ? "default" : "pointer",
+              transition: "all 0.3s ease",
+              marginBottom: "20px",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.05)",
+            }}
           >
             {selectedFile ? (
-              <div className="file-info">
-                <h4>Selected File:</h4>
-                <div className="file-details">
-                  <strong>{selectedFile.name}</strong>
-                  <br />
-                  Size: {formatFileSize(selectedFile.size)}
-                  <br />
-                  Type: {selectedFile.type || "Unknown"}
+              <div style={{ color: "#5f6368" }}>
+                <div
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: "500",
+                    marginBottom: "8px",
+                  }}
+                >
+                  {selectedFile.name}
                 </div>
+                <div style={{ fontSize: "14px", color: "#9aa0a6" }}>
+                  {formatFileSize(selectedFile.size)} •{" "}
+                  {selectedFile.type || "Unknown type"}
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedFile(null);
+                  }}
+                  style={{
+                    marginTop: "16px",
+                    padding: "8px 16px",
+                    background: "#f8f9fa",
+                    border: "1px solid #dadce0",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    color: "#5f6368",
+                  }}
+                >
+                  Choose different file
+                </button>
               </div>
             ) : (
               <div>
-                <p>Drag and drop a file here, or click to select</p>
+                <img
+                  src="/download.svg"
+                  alt="Upload"
+                  width="80"
+                  height="80"
+                  style={{
+                    filter: "drop-shadow(0 2px 4px rgba(66, 133, 244, 0.2))",
+                  }}
+                />
+                <div
+                  style={{
+                    fontSize: "16px",
+                    color: "#5f6368",
+                    margin: "20px 0 8px 0",
+                    fontWeight: "600",
+                  }}
+                >
+                  Drop your file here, or{" "}
+                  <span style={{ color: "#4285F4", fontWeight: "500" }}>
+                    browse
+                  </span>
+                </div>
                 <input
                   type="file"
-                  className="file-input"
                   id="file-input"
                   onChange={(e) => handleFileSelect(e.target.files)}
+                  style={{ display: "none" }}
                 />
-                <label htmlFor="file-input" className="upload-button">
-                  Choose File
-                </label>
               </div>
             )}
           </div>
@@ -206,15 +265,36 @@ function UploadPage() {
             <div
               style={{
                 background: "white",
-                padding: "20px",
-                borderRadius: "8px",
+                padding: "24px",
+                borderRadius: "12px",
                 marginBottom: "20px",
+                border: "1px solid #e1e5e9",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
               }}
             >
-              <h3>Upload Options</h3>
+              <h3
+                style={{
+                  margin: "0 0 20px 0",
+                  fontSize: "18px",
+                  color: "#202124",
+                }}
+              >
+                Upload Options
+              </h3>
 
-              <div className="form-group">
-                <label htmlFor="custom-link">Custom Link ID (optional):</label>
+              <div style={{ marginBottom: "20px" }}>
+                <label
+                  htmlFor="custom-link"
+                  style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    color: "#5f6368",
+                  }}
+                >
+                  Custom Link ID (optional)
+                </label>
                 <input
                   type="text"
                   id="custom-link"
@@ -222,25 +302,33 @@ function UploadPage() {
                   onChange={(e) => setCustomLinkId(e.target.value)}
                   placeholder="e.g., my-file-2024"
                   style={{
-                    borderColor:
+                    width: "100%",
+                    padding: "12px",
+                    border: `1px solid ${
                       linkIdStatus.available === false
                         ? "#dc3545"
                         : linkIdStatus.available === true
-                        ? "#28a745"
-                        : undefined,
+                        ? "#34a853"
+                        : "#dadce0"
+                    }`,
+                    borderRadius: "8px",
+                    fontSize: "14px",
+                    outline: "none",
+                    transition: "border-color 0.2s ease",
+                    boxSizing: "border-box",
                   }}
                 />
                 {customLinkId && (
                   <div
                     style={{
                       fontSize: "12px",
-                      marginTop: "4px",
+                      marginTop: "6px",
                       color:
                         linkIdStatus.available === false
                           ? "#dc3545"
                           : linkIdStatus.available === true
-                          ? "#28a745"
-                          : "#666",
+                          ? "#34a853"
+                          : "#5f6368",
                     }}
                   >
                     {linkIdStatus.message}
@@ -248,8 +336,19 @@ function UploadPage() {
                 )}
               </div>
 
-              <div className="form-group">
-                <label htmlFor="expiration">Expiration (days):</label>
+              <div style={{ marginBottom: "20px" }}>
+                <label
+                  htmlFor="expiration"
+                  style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    color: "#5f6368",
+                  }}
+                >
+                  Expiration (days)
+                </label>
                 <input
                   type="number"
                   id="expiration"
@@ -259,74 +358,205 @@ function UploadPage() {
                   }
                   min="1"
                   max="365"
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    border: "1px solid #dadce0",
+                    borderRadius: "8px",
+                    fontSize: "14px",
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
                 />
               </div>
 
-              <div className="form-group">
-                <div className="checkbox-group">
+              <div style={{ marginBottom: "20px" }}>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    color: "#5f6368",
+                  }}
+                >
                   <input
                     type="checkbox"
                     id="use-password"
                     checked={usePassword}
                     onChange={(e) => setUsePassword(e.target.checked)}
+                    style={{
+                      marginRight: "8px",
+                      width: "16px",
+                      height: "16px",
+                      accentColor: "#4285f4",
+                    }}
                   />
-                  <label htmlFor="use-password">Protect with password</label>
-                </div>
+                  Protect with password
+                </label>
               </div>
 
               {usePassword && (
-                <div className="form-group">
-                  <label htmlFor="password">Password:</label>
+                <div style={{ marginBottom: "20px" }}>
+                  <label
+                    htmlFor="password"
+                    style={{
+                      display: "block",
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      fontWeight: "500",
+                      color: "#5f6368",
+                    }}
+                  >
+                    Password
+                  </label>
                   <input
                     type="password"
                     id="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #dadce0",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
                   />
                 </div>
               )}
 
-              <button
-                className="upload-button"
-                onClick={handleUpload}
-                disabled={!selectedFile}
-              >
-                Upload File
-              </button>
+              <div style={{ display: "flex", gap: "12px" }}>
+                <button
+                  onClick={handleUpload}
+                  disabled={
+                    !selectedFile ||
+                    (customLinkId.trim() !== "" &&
+                      linkIdStatus.available === false)
+                  }
+                  style={{
+                    flex: 1,
+                    padding: "12px 24px",
+                    background:
+                      selectedFile &&
+                      !(
+                        customLinkId.trim() !== "" &&
+                        linkIdStatus.available === false
+                      )
+                        ? "#4285f4"
+                        : "#f1f3f4",
+                    color:
+                      selectedFile &&
+                      !(
+                        customLinkId.trim() !== "" &&
+                        linkIdStatus.available === false
+                      )
+                        ? "white"
+                        : "#9aa0a6",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    cursor:
+                      selectedFile &&
+                      !(
+                        customLinkId.trim() !== "" &&
+                        linkIdStatus.available === false
+                      )
+                        ? "pointer"
+                        : "not-allowed",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  Upload File
+                </button>
 
-              <button
-                className="upload-button"
-                onClick={() => setSelectedFile(null)}
-                style={{ marginLeft: "10px", background: "#e74c3c" }}
-              >
-                Clear
-              </button>
+                <button
+                  onClick={() => setSelectedFile(null)}
+                  style={{
+                    padding: "12px 24px",
+                    background: "#f8f9fa",
+                    color: "#5f6368",
+                    border: "1px solid #dadce0",
+                    borderRadius: "8px",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    cursor: "pointer",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
             </div>
           )}
         </>
       )}
 
       {isUploading && progress && (
-        <div className="progress-container">
-          <h3>Uploading: {progress.filename}</h3>
-          <div className="progress-bar">
+        <div
+          style={{
+            background: "white",
+            padding: "24px",
+            borderRadius: "12px",
+            border: "1px solid #e1e5e9",
+            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+          }}
+        >
+          <h3
+            style={{ margin: "0 0 16px 0", fontSize: "18px", color: "#202124" }}
+          >
+            Uploading: {progress.filename}
+          </h3>
+
+          <div
+            style={{
+              background: "#f1f3f4",
+              borderRadius: "8px",
+              height: "8px",
+              overflow: "hidden",
+              marginBottom: "12px",
+            }}
+          >
             <div
-              className="progress-fill"
-              style={{ width: `${progress.progress}%` }}
+              style={{
+                background: "linear-gradient(90deg, #4285f4, #34a853)",
+                height: "100%",
+                width: `${progress.progress}%`,
+                transition: "width 0.3s ease",
+                borderRadius: "8px",
+              }}
             />
           </div>
-          <div className="progress-text">
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: "14px",
+              color: "#5f6368",
+              marginBottom: "8px",
+            }}
+          >
             <span>
               Part {progress.completedParts} of {progress.totalParts}
             </span>
             <span>{progress.progress}%</span>
           </div>
-          <div className="progress-text">
-            <span>
-              {formatFileSize(progress.uploadedBytes)} /{" "}
-              {formatFileSize(progress.totalSize)}
-            </span>
+
+          <div
+            style={{
+              fontSize: "14px",
+              color: "#9aa0a6",
+              textAlign: "center",
+            }}
+          >
+            {formatFileSize(progress.uploadedBytes)} of{" "}
+            {formatFileSize(progress.totalSize)}
           </div>
         </div>
       )}
